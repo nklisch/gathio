@@ -249,38 +249,58 @@ router.get("/:eventID", async (req: Request, res: Response) => {
           ...el,
           // Backwards compatibility - if visibility is not set, default to public
           visibility: el.visibility || "public",
+          // Backwards compatibility - if status is not set, default to attending
+          status: el.status || "attending",
         };
       })
       .filter((obj, pos, arr) => {
-        return (
-          obj.status === "attending" &&
-          arr.map((mapObj) => mapObj.id).indexOf(obj.id) === pos
-        );
+        return arr.map((mapObj) => mapObj.id).indexOf(obj.id) === pos;
       });
+
+    // Group attendees by status
+    const attendeesByStatus = {
+      attending: eventAttendees?.filter((a) => a.status === "attending") || [],
+      maybe: eventAttendees?.filter((a) => a.status === "maybe") || [],
+      declined: eventAttendees?.filter((a) => a.status === "declined") || [],
+    };
+
+    // Separate visible and hidden for each status
+    const visibleAttendees = {
+      attending: attendeesByStatus.attending.filter(
+        (a) => a.visibility === "public",
+      ),
+      maybe: attendeesByStatus.maybe.filter((a) => a.visibility === "public"),
+      declined: attendeesByStatus.declined.filter(
+        (a) => a.visibility === "public",
+      ),
+    };
+
+    const hiddenAttendees = {
+      attending: attendeesByStatus.attending.filter(
+        (a) => a.visibility === "private",
+      ),
+      maybe: attendeesByStatus.maybe.filter((a) => a.visibility === "private"),
+      declined: attendeesByStatus.declined.filter(
+        (a) => a.visibility === "private",
+      ),
+    };
 
     let spotsRemaining, noMoreSpots;
     const numberOfAttendees =
-      eventAttendees?.reduce((acc, attendee) => {
-        if (attendee.status === "attending") {
-          return acc + (attendee.number || 1);
-        }
-        return acc;
-      }, 0) || 0;
-    const visibleAttendees = eventAttendees?.filter(
-      (attendee) => attendee.visibility === "public",
-    );
-    const hiddenAttendees = eventAttendees?.filter(
-      (attendee) => attendee.visibility === "private",
-    );
-    const numberOfHiddenAttendees = eventAttendees?.reduce((acc, attendee) => {
-      if (
-        attendee.status === "attending" &&
-        attendee.visibility === "private"
-      ) {
+      attendeesByStatus.attending?.reduce((acc, attendee) => {
         return acc + (attendee.number || 1);
-      }
-      return acc;
-    }, 0);
+      }, 0) || 0;
+
+    const numberOfHiddenAttendees =
+      hiddenAttendees.attending?.reduce((acc, attendee) => {
+        return acc + (attendee.number || 1);
+      }, 0) || 0;
+
+    // Total attendees across all statuses for display purposes
+    const totalAttendeesAllStatuses =
+      (attendeesByStatus.attending?.length || 0) +
+      (attendeesByStatus.maybe?.length || 0) +
+      (attendeesByStatus.declined?.length || 0);
     if (event.maxAttendees) {
       spotsRemaining = event.maxAttendees - numberOfAttendees;
       if (spotsRemaining <= 0) {
@@ -318,6 +338,7 @@ router.get("/:eventID", async (req: Request, res: Response) => {
         hiddenAttendees,
         numberOfAttendees,
         numberOfHiddenAttendees,
+        totalAttendeesAllStatuses,
         spotsRemaining: spotsRemaining,
         noMoreSpots: noMoreSpots,
         eventStartISO: eventStartISO,

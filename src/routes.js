@@ -6,7 +6,6 @@ import { addToLog } from "./helpers.js";
 import moment from "moment-timezone";
 import crypto from "crypto";
 import request from "request";
-import niceware from "niceware";
 import fileUpload from "express-fileupload";
 import schedule from "node-schedule";
 import {
@@ -20,6 +19,11 @@ import path from "path";
 import { activityPubContentType } from "./lib/activitypub.js";
 import { hashString } from "./util/generator.js";
 import i18next from "i18next";
+import {
+  provisionAttendee,
+  confirmAttendee,
+  updateRSVPStatus,
+} from "./lib/rsvp.js";
 
 const config = getConfig();
 const domain = config.general.domain;
@@ -479,61 +483,20 @@ router.post("/deleteeventgroup/:eventGroupID/:editToken", (req, res) => {
 });
 
 router.post("/attendee/provision", async (req, res) => {
-  const removalPassword = niceware.generatePassphrase(6).join("-");
-  const newAttendee = {
-    status: "provisioned",
-    removalPassword,
-    created: Date.now(),
-  };
-
-  const event = await Event.findOne({ id: req.query.eventID }).catch((e) => {
+  try {
+    const result = await provisionAttendee(req.query.eventID);
+    return res.json(result);
+  } catch (e) {
     addToLog(
       "provisionEventAttendee",
       "error",
-      "Attempt to provision attendee in event " +
-        req.query.eventID +
-        " failed with error: " +
-        e,
+      `Attempt to provision attendee in event ${req.query.eventID} failed with error: ${e.message}`,
     );
+    if (e.message === "Event not found") {
+      return res.sendStatus(404);
+    }
     return res.sendStatus(500);
-  });
-
-  if (!event) {
-    return res.sendStatus(404);
   }
-
-  event.attendees.push(newAttendee);
-  await event.save().catch((e) => {
-    console.log(e);
-    addToLog(
-      "provisionEventAttendee",
-      "error",
-      "Attempt to provision attendee in event " +
-        req.query.eventID +
-        " failed with error: " +
-        e,
-    );
-    return res.sendStatus(500);
-  });
-  addToLog(
-    "provisionEventAttendee",
-    "success",
-    "Attendee provisioned in event " + req.query.eventID,
-  );
-
-  // Return the removal password and the number of free spots remaining
-  let freeSpots;
-  if (event.maxAttendees !== null && event.maxAttendees !== undefined) {
-    freeSpots =
-      event.maxAttendees -
-      event.attendees.reduce(
-        (acc, a) => acc + (a.status === "attending" ? a.number || 1 : 0),
-        0,
-      );
-  } else {
-    freeSpots = undefined;
-  }
-  return res.json({ removalPassword, freeSpots });
 });
 
 router.post("/attendevent/:eventID", async (req, res) => {
@@ -541,99 +504,127 @@ router.post("/attendevent/:eventID", async (req, res) => {
   if (!req.body.removalPassword) {
     return res.sendStatus(500);
   }
-  const event = await Event.findOne({ id: req.params.eventID }).catch((e) => {
+
+  try {
+    const { attendee: _attendee, eventName } = await confirmAttendee({
+      eventId: req.params.eventID,
+      removalPassword: req.body.removalPassword,
+      name: req.body.attendeeName,
+      email: req.body.attendeeEmail,
+      status: req.body.status || "attending",
+      number: parseInt(req.body.attendeeNumber) || 1,
+      visibility: req.body.attendeeVisible ? "public" : "private",
+    });
+
+    // Send confirmation email if email provided
+    if (req.body.attendeeEmail) {
+      req.emailService
+        .sendEmailFromTemplate({
+          to: req.body.attendeeEmail,
+          subject: i18next.t("routes.addeventattendeesubject", {
+            eventName,
+          }),
+          templateName: "addEventAttendee",
+          templateData: {
+            eventID: req.params.eventID,
+            removalPassword: req.body.removalPassword,
+            removalPasswordHash: hashString(req.body.removalPassword),
+          },
+        })
+        .catch((e) => {
+          console.error("error sending addEventAttendee email", e.toString());
+        });
+    }
+
+    res.redirect(`/${req.params.eventID}`);
+  } catch (e) {
     addToLog(
-      "attendEvent",
+      "addEventAttendee",
       "error",
-      "Attempt to attend event " +
-        req.params.eventID +
-        " failed with error: " +
-        e,
+      `Attempt to add attendee to event ${req.params.eventID} failed with error: ${e.message}`,
     );
-    return res.sendStatus(500);
-  });
-  if (!event) {
-    return res.sendStatus(404);
-  }
-  const attendee = event.attendees.find(
-    (a) => a.removalPassword === req.body.removalPassword,
-  );
-  if (!attendee) {
-    return res.sendStatus(404);
-  }
-  // Do we have enough free spots in this event to accomodate this attendee?
-  // First, check if the event has a max number of attendees
-  if (event.maxAttendees !== null && event.maxAttendees !== undefined) {
-    const freeSpots =
-      event.maxAttendees -
-      event.attendees.reduce(
-        (acc, a) => acc + (a.status === "attending" ? a.number || 1 : 0),
-        0,
-      );
-    if (req.body.attendeeNumber > freeSpots) {
+
+    if (e.message === "Event not found or invalid removal password") {
+      return res.sendStatus(404);
+    }
+    if (e.message === "Event is at capacity") {
       return res.sendStatus(403);
     }
+    if (e.message.includes("Invalid RSVP status")) {
+      return res.status(400).json({ error: e.message });
+    }
+
+    res.send("Database error, please try again :(");
+  }
+});
+
+// Update RSVP status for an existing attendee (by attendee ID)
+router.put("/attendee/:eventID/:attendeeID/status", async (req, res) => {
+  const { status, removalPassword } = req.body;
+
+  // Validate status
+  if (!["attending", "maybe", "declined"].includes(status)) {
+    return res.status(400).json({
+      error:
+        "Invalid RSVP status. Must be 'attending', 'maybe', or 'declined'.",
+    });
   }
 
-  Event.findOneAndUpdate(
-    {
-      id: req.params.eventID,
-      "attendees.removalPassword": req.body.removalPassword,
-    },
-    {
-      $set: {
-        "attendees.$.status": "attending",
-        "attendees.$.name": req.body.attendeeName,
-        "attendees.$.email": req.body.attendeeEmail,
-        "attendees.$.number": req.body.attendeeNumber,
-        "attendees.$.visibility": req.body.attendeeVisible
-          ? "public"
-          : "private",
-      },
-    },
-  )
-    .then((event) => {
+  try {
+    // First verify the removal password matches (if provided)
+    if (removalPassword) {
+      const event = await Event.findOne({ id: req.params.eventID });
       if (!event) {
-        return res.sendStatus(404);
+        return res.status(404).json({ error: "Event not found" });
       }
+      const attendee = event.attendees.find(
+        (a) => a._id.toString() === req.params.attendeeID,
+      );
+      if (!attendee) {
+        return res.status(404).json({ error: "Attendee not found" });
+      }
+      if (attendee.removalPassword !== removalPassword) {
+        return res.status(403).json({ error: "Invalid removal password" });
+      }
+    }
 
-      addToLog(
-        "addEventAttendee",
-        "success",
-        "Attendee added to event " + req.params.eventID,
-      );
-      if (req.body.attendeeEmail) {
-        req.emailService
-          .sendEmailFromTemplate({
-            to: req.body.attendeeEmail,
-            subject: i18next.t("routes.addeventattendeesubject", {
-              eventName: event?.name,
-            }),
-            templateName: "addEventAttendee",
-            templateData: {
-              eventID: req.params.eventID,
-              removalPassword: req.body.removalPassword,
-              removalPasswordHash: hashString(req.body.removalPassword),
-            },
-          })
-          .catch((e) => {
-            console.error("error sending addEventAttendee email", e.toString());
-            res.status(500).end();
-          });
-      }
-      res.redirect(`/${req.params.eventID}`);
-    })
-    .catch((error) => {
-      res.send("Database error, please try again :(");
-      addToLog(
-        "addEventAttendee",
-        "error",
-        "Attempt to add attendee to event " +
-          req.params.eventID +
-          " failed with error: " +
-          error,
-      );
+    const updatedAttendee = await updateRSVPStatus(
+      req.params.eventID,
+      req.params.attendeeID,
+      status,
+    );
+
+    return res.json({
+      success: true,
+      attendee: {
+        id: updatedAttendee._id,
+        name: updatedAttendee.name,
+        status: updatedAttendee.status,
+      },
     });
+  } catch (error) {
+    console.error(error);
+    addToLog(
+      "updateRSVPStatus",
+      "error",
+      `Attempt to update RSVP status failed: ${error.message}`,
+    );
+
+    if (
+      error.message === "Event not found" ||
+      error.message === "Attendee not found"
+    ) {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === "Event is at capacity") {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.message.includes("Invalid RSVP status")) {
+      return res.status(400).json({ error: error.message });
+    }
+
+    return res.status(500).json({ error: "Database error, please try again" });
+  }
 });
 
 // this is a one-click unattend that requires a secret URL that only the person who RSVPed over

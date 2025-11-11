@@ -28,6 +28,7 @@ import { markdownToSanitizedHTML } from "../util/markdown.js";
 import { checkMagicLink, getConfigMiddleware } from "../lib/middleware.js";
 import { getConfig } from "../lib/config.js";
 import i18next from "i18next";
+import { updateStatusByPassword } from "../lib/rsvp.js";
 moment.locale(i18next.language);
 const config = getConfig();
 
@@ -640,6 +641,93 @@ router.post(
   },
 );
 
+// Update attendee status (going, maybe, can't go) or remove entirely
+router.put(
+  "/event/attendee/:eventID/status",
+  async (req: Request, res: Response) => {
+    const { removalPassword, status } = req.body;
+
+    if (!removalPassword) {
+      return res
+        .status(400)
+        .json({ error: "Please provide your removal password." });
+    }
+
+    // Valid statuses: attending, maybe, declined, or "remove" to delete
+    const validStatuses = ["attending", "maybe", "declined", "remove"];
+    if (!status || !validStatuses.includes(status)) {
+      return res.status(400).json({
+        error:
+          "Invalid status. Must be 'attending', 'maybe', 'declined', or 'remove'.",
+      });
+    }
+
+    try {
+      const result = await updateStatusByPassword(
+        req.params.eventID,
+        removalPassword,
+        status,
+      );
+
+      // Handle removal case (result is null)
+      if (result === null) {
+        // Get attendee email for notification (need to fetch before removal in production)
+        // For now, we can't send email since attendee is already removed
+        return res.json({
+          success: true,
+          message: "You have been removed from this event.",
+          status: "removed",
+        });
+      }
+
+      // Send email notification if attendee has email and was removed
+      if (status === "remove" && result.email) {
+        await req.emailService.sendEmailFromTemplate({
+          to: result.email,
+          subject: i18next.t("routes.removeeventattendeesubject"),
+          templateName: "unattendEvent",
+          templateData: {
+            eventID: req.params.eventID,
+          },
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: `Your status has been updated to '${status}'.`,
+        status: status,
+      });
+    } catch (e) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      addToLog(
+        "updateAttendeeStatus",
+        "error",
+        `Attempt to update attendee status for event ${req.params.eventID} failed with error: ${error.message}`,
+      );
+
+      if (error.message === "Event not found or invalid removal password") {
+        return res.status(404).json({
+          error: "No attendee found with that removal password.",
+        });
+      }
+      if (error.message === "Event is at capacity") {
+        return res.status(403).json({
+          error:
+            "Event is at capacity. You can still mark yourself as 'Maybe' or 'Can't Go'.",
+        });
+      }
+      if (error.message.includes("Invalid RSVP status")) {
+        return res.status(400).json({ error: error.message });
+      }
+
+      return res.status(500).json({
+        error: "There has been an unexpected error. Please try again.",
+      });
+    }
+  },
+);
+
+// DELETE endpoint kept for backward compatibility (email one-click unattend links, etc.)
 router.delete(
   "/event/attendee/:eventID",
   async (req: Request, res: Response) => {

@@ -126,6 +126,9 @@ async function initializeApp() {
       json: function (context: object) {
         return JSON.stringify(context);
       },
+      eq: function (a: unknown, b: unknown) {
+        return a === b;
+      },
     },
   });
 

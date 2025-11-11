@@ -10,8 +10,11 @@
     "dev": "nodemon -e ts,js --watch src --exec \"pnpm run build ; pnpm run start\"",
     "lint": "eslint && prettier --check .",
     "lint:fix": "eslint --fix && prettier --write .",
-    "test:dev": "CYPRESS=true pnpm run dev & wait-on http://localhost:3000 && cypress open --e2e --browser chrome",
-    "test": "pnpm run build || true && CYPRESS=true pnpm run start & wait-on http://localhost:3000 && cypress run --e2e --browser chrome"
+    "test:dev": "CYPRESS=true pnpm run dev & wait-on http://localhost:$(node scripts/get-port.js) && cypress open --e2e --browser chrome",
+    "test": "./scripts/run-cypress.sh",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test:unit:coverage": "vitest run --coverage"
   },
   "engines": {
     "node": ">=22"
@@ -71,14 +74,16 @@
     "@types/ical": "^0.8.3",
     "@types/jsdom": "^21.1.6",
     "@types/multer": "^1.4.11",
-    "@types/node": "^20.12.12",
+    "@types/node": "^24.10.0",
     "@types/nodemailer": "^6.4.15",
+    "@vitest/coverage-v8": "^4.0.8",
     "cypress": "^13.10.0",
     "eslint": "^9.25.1",
     "eslint-plugin-cypress": "^4.3.0",
     "globals": "^16.2.0",
     "nodemon": "^2.0.22",
     "prettier": "^3.2.5",
-    "typescript-eslint": "^8.31.1"
+    "typescript-eslint": "^8.31.1",
+    "vitest": "^4.0.8"
   }
 }

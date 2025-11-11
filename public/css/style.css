@@ -464,52 +464,10 @@ ul#sidebar__nav a {
   text-transform: capitalize;
 }
 
-.attendeesList {
-  margin: 0;
-  padding: 0;
-  list-style-type: none;
-  display: flex;
-  flex-wrap: wrap;
-}
-
 #event__actions #editEvent,
 #event__actions #editGroup {
   width: 100%;
   margin-top: 16px;
-}
-
-.attendeesList > li {
-  border: 4px solid #0ea130;
-  border-radius: 2em;
-  padding: 0.5em 1em;
-  margin-right: 5px;
-  margin-bottom: 10px;
-  background: #57b76d;
-  color: white;
-  font-size: 0.95em;
-  font-weight: bold;
-}
-
-.attendeesList > li.hidden-attendee {
-  border: 4px solid #ccc;
-  background: #eee;
-}
-
-.attendeesList > li.hidden-attendee a {
-  color: #555;
-}
-
-.hidden-attendees-message {
-  display: inline-block;
-  border: 4px solid #ccc;
-  text-align: center;
-  border-radius: 2em;
-  padding: 0.5em 1em;
-  background: #eee;
-  color: #555;
-  font-size: 0.95em;
-  font-weight: bold;
-  margin: 0;
 }
 
 .expand {
@@ -555,25 +513,15 @@ ul#sidebar__nav a {
   padding-left: 20px;
 }
 
-.attendee-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: "";
-  overflow: hidden;
-  max-width: 62px;
-  color: #fff;
-}
-
-li.hidden-attendee .attendee-name {
-  color: #555;
-}
-
 .remove-attendee {
-  color: #fff;
+  color: inherit;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
 }
 
 .remove-attendee:hover {
-  color: #016418;
+  opacity: 1;
+  text-decoration: none;
 }
 
 #eventAttendees h5 {
@@ -609,6 +557,206 @@ li.hidden-attendee .attendee-name {
 .code {
   font-family: "Courier New", Courier, monospace;
   overflow-wrap: anywhere;
+}
+
+.attendeesList {
+  margin: 0;
+  padding: 0;
+  list-style-type: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.attendeesList > li {
+  border: 2px solid #0ea130;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  margin: 0;
+  background: #e8f5e9;
+  color: #1b5e20;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.attendeesList > li:hover {
+  background: #c8e6c9;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(14, 161, 48, 0.2);
+}
+
+.attendeesList > li.hidden-attendee {
+  border-color: #bdbdbd;
+  background: #f5f5f5;
+  color: #616161;
+}
+
+.attendeesList > li.hidden-attendee:hover {
+  background: #eeeeee;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.attendeesList > li.hidden-attendee a {
+  color: #757575;
+}
+
+.attendeesList--maybe li {
+  background: #e3f2fd;
+  border-color: #1976d2;
+  color: #0d47a1;
+}
+
+.attendeesList--maybe li:hover {
+  background: #bbdefb;
+  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.2);
+}
+
+.hidden-attendees-message {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  border: 2px solid #e0e0e0;
+  text-align: center;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  background: #fafafa;
+  color: #616161;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.attendeesList .attendee-name {
+  display: inline;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+  color: inherit;
+}
+
+.attendeesList .hidden-attendee .attendee-name {
+  color: #616161;
+}
+
+/* RSVP BUTTONS */
+
+.rsvp-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn-rsvp {
+  flex: 1;
+  min-width: 140px;
+  padding: 0.75rem 1.5rem;
+  border: 2px solid;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #fff;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-rsvp:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+}
+
+.btn-rsvp i {
+  font-size: 1.1em;
+}
+
+/* I'm Going Button */
+.btn-rsvp-yes {
+  border-color: #0ea130;
+  color: #0ea130;
+}
+
+.btn-rsvp-yes:hover {
+  background: #0ea130;
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(14, 161, 48, 0.3);
+}
+
+.btn-rsvp-yes.active,
+.btn-rsvp-yes[aria-pressed="true"] {
+  background: #0ea130;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(14, 161, 48, 0.2);
+}
+
+/* Maybe Button */
+.btn-rsvp-maybe {
+  border-color: #1976d2;
+  color: #1976d2;
+}
+
+.btn-rsvp-maybe:hover {
+  background: #1976d2;
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+}
+
+.btn-rsvp-maybe.active,
+.btn-rsvp-maybe[aria-pressed="true"] {
+  background: #1976d2;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.2);
+}
+
+/* Can't Go Button */
+.btn-rsvp-no {
+  border-color: #d32f2f;
+  color: #d32f2f;
+}
+
+.btn-rsvp-no:hover {
+  background: #d32f2f;
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+}
+
+.btn-rsvp-no.active,
+.btn-rsvp-no[aria-pressed="true"] {
+  background: #d32f2f;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(211, 47, 47, 0.2);
+}
+
+/* Disabled state */
+.btn-rsvp:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Mobile adjustments */
+@media (max-width: 576px) {
+  .rsvp-buttons {
+    flex-direction: column;
+  }
+
+  .btn-rsvp {
+    width: 100%;
+    min-width: auto;
+  }
 }
 
 /* IMAGE UPLOAD FORM */

@@ -1,8 +1,18 @@
 import mongoose from "mongoose";
 
+export type RSVPStatus = "attending" | "maybe" | "declined" | "provisioned";
+
+export type ReminderTiming = "24h" | "12h" | "3h" | "1h";
+
+export interface IReminderPreferences {
+  enabled: boolean;
+  timings: ReminderTiming[];
+  lastSent?: Date;
+}
+
 export interface IAttendee {
   name: string;
-  status?: string;
+  status: RSVPStatus;
   email?: string;
   removalPassword?: string;
   id?: string;
@@ -10,6 +20,7 @@ export interface IAttendee {
   created?: Date;
   _id: string;
   visibility?: "public" | "private";
+  reminderPreferences?: IReminderPreferences;
 }
 
 export interface IReply {
@@ -43,6 +54,14 @@ export interface IActivityPubMessage {
   content?: string;
 }
 
+export interface IReminderJob {
+  attendeeId: mongoose.Types.ObjectId;
+  timing: ReminderTiming;
+  scheduledFor: Date;
+  jobId: string;
+  sent: boolean;
+}
+
 export interface IEvent extends mongoose.Document {
   id: string;
   type: string;
@@ -74,6 +93,7 @@ export interface IEvent extends mongoose.Document {
   followers?: IFollower[];
   activityPubMessages?: IActivityPubMessage[];
   showOnPublicList?: boolean;
+  reminderJobs?: IReminderJob[];
 }
 
 const Attendees = new mongoose.Schema({
@@ -83,7 +103,9 @@ const Attendees = new mongoose.Schema({
   },
   status: {
     type: String,
-    trim: true,
+    required: true,
+    enum: ["attending", "maybe", "declined", "provisioned"],
+    default: "attending",
   },
   email: {
     type: String,
@@ -98,8 +120,6 @@ const Attendees = new mongoose.Schema({
   id: {
     type: String,
     trim: true,
-    unique: true,
-    sparse: true,
   },
   // The number of people that are attending under one 'attendee' object
   number: {
@@ -113,6 +133,19 @@ const Attendees = new mongoose.Schema({
     default: "public",
   },
   created: Date,
+  reminderPreferences: {
+    enabled: {
+      type: Boolean,
+      default: false,
+    },
+    timings: [
+      {
+        type: String,
+        enum: ["24h", "12h", "3h", "1h"],
+      },
+    ],
+    lastSent: Date,
+  },
 });
 
 const Followers = new mongoose.Schema(
@@ -175,6 +208,30 @@ const ActivityPubMessages = new mongoose.Schema({
     type: String,
     trim: true,
     required: true,
+  },
+});
+
+const ReminderJobSchema = new mongoose.Schema({
+  attendeeId: {
+    type: mongoose.Schema.Types.ObjectId,
+    required: true,
+  },
+  timing: {
+    type: String,
+    required: true,
+    enum: ["24h", "12h", "3h", "1h"],
+  },
+  scheduledFor: {
+    type: Date,
+    required: true,
+  },
+  jobId: {
+    type: String,
+    required: true,
+  },
+  sent: {
+    type: Boolean,
+    default: false,
   },
 });
 
@@ -339,6 +396,7 @@ const EventSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  reminderJobs: [ReminderJobSchema],
 });
 
 export default mongoose.model<IEvent>("Event", EventSchema);

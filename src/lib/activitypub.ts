@@ -108,23 +108,62 @@ export const handlePollResponse = async (req: Request, res: Response) => {
 
     // 'name' is the poll response
     // - "Yes, and show me in the public list",
+    // - "Maybe, and show me in the public list",
     // - "Yes, but hide me from the public list",
+    // - "Maybe, but hide me from the public list",
     // - "No"
-    if (
-      name !== "Yes, and show me in the public list" &&
-      name !== "Yes, but hide me from the public list" &&
-      name !== "No"
-    ) {
+    const validResponses = [
+      "Yes, and show me in the public list",
+      "Maybe, and show me in the public list",
+      "Yes, but hide me from the public list",
+      "Maybe, but hide me from the public list",
+      "No",
+    ];
+
+    if (!validResponses.includes(name)) {
       throw new Error("Invalid poll response");
     }
 
-    if (name === "No") {
-      // Why did you even respond?
-      return res.status(200).send("Thanks I guess?");
+    // Determine status from response
+    let status: "attending" | "maybe" | "declined" = "attending";
+    if (name.includes("Maybe")) {
+      status = "maybe";
+    } else if (name === "No") {
+      status = "declined";
     }
 
-    const visibility =
-      name === "Yes, and show me in the public list" ? "public" : "private";
+    // If they declined, record it and return
+    if (status === "declined") {
+      // Record the decline
+      const existingAttendee = event.attendees?.find(
+        (el) => el.id === attributedTo,
+      );
+      if (existingAttendee) {
+        existingAttendee.status = "declined";
+        await event.save();
+      } else {
+        // Add as declined attendee
+        const attendeeName = attributedTo; // We could fetch the actor but not necessary for declined
+        const newAttendee: Pick<
+          IAttendee,
+          "name" | "status" | "id" | "number"
+        > = {
+          name: attendeeName,
+          status: "declined",
+          id: attributedTo,
+          number: 1,
+        };
+        await Event.findOneAndUpdate(
+          { id: eventID },
+          { $push: { attendees: newAttendee } },
+        ).exec();
+      }
+      return res.status(200).send("Thanks for letting us know!");
+    }
+
+    const visibility = name.includes("show me in the public list")
+      ? "public"
+      : "private";
 
     // fetch the profile information of the user
     const response = await fetch(attributedTo, {
@@ -145,7 +184,7 @@ export const handlePollResponse = async (req: Request, res: Response) => {
         "name" | "status" | "id" | "number" | "visibility"
       > = {
         name: attendeeName,
-        status: "attending",
+        status: status,
         id: attributedTo,
         number: 1,
         visibility,
@@ -182,6 +221,16 @@ export const handlePollResponse = async (req: Request, res: Response) => {
       sendDirectMessage(jsonObject, newAttendee.id, event.id);
       return res.sendStatus(200);
     } else {
+      // Update existing attendee's status and visibility
+      const existingAttendee = event.attendees.find(
+        (el) => el.id === attributedTo,
+      );
+      if (existingAttendee) {
+        existingAttendee.status = status;
+        existingAttendee.visibility = visibility;
+        await event.save();
+        return res.status(200).send("RSVP updated.");
+      }
       return res.status(200).send("Attendee is already registered.");
     }
   } catch (error) {

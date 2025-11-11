@@ -715,7 +715,23 @@ function _handleFollow(req, res) {
                             },
                             {
                               type: "Note",
+                              name: "Maybe, and show me in the public list",
+                              replies: {
+                                type: "Collection",
+                                totalItems: 0,
+                              },
+                            },
+                            {
+                              type: "Note",
                               name: "Yes, but hide me from the public list",
+                              replies: {
+                                type: "Collection",
+                                totalItems: 0,
+                              },
+                            },
+                            {
+                              type: "Note",
+                              name: "Maybe, but hide me from the public list",
                               replies: {
                                 type: "Collection",
                                 totalItems: 0,
@@ -925,6 +941,217 @@ function _handleAcceptEvent(req, res) {
           },
         );
       }
+    },
+  );
+}
+
+function _handleTentativeAcceptEvent(req, res) {
+  let { actor } = req.body;
+  const recipient = getNoteRecipient(req.body);
+  if (!recipient) {
+    return res.status(400).send("No recipient found in the object");
+  }
+  const eventID = getEventId(recipient);
+  if (!eventID) {
+    return res.status(400).send("No event ID found in the recipient");
+  }
+  Event.findOne(
+    {
+      id: eventID,
+    },
+    function (_err, event) {
+      if (!event) return res.sendStatus(404);
+      // does the id we got match the id of a thing we sent out
+      const message = event.activityPubMessages.find(
+        (el) => el.id === req.body.object,
+      );
+      if (!message) return res.sendStatus(404);
+
+      // it's a match - process TentativeAccept (Maybe RSVP)
+      request(
+        {
+          url: actor,
+          headers: {
+            Accept: activityPubContentType,
+            "Content-Type": activityPubContentType,
+            "User-Agent": `Gathio - ${domain}`,
+          },
+        },
+        function (_error, _response, body) {
+          body = JSON.parse(body);
+          const attendeeName = body.preferredUsername || body.name || actor;
+
+          // Check if already RSVP'd
+          const existingAttendee = event.attendees.find(
+            (el) => el.id === actor,
+          );
+
+          if (existingAttendee) {
+            // Update existing attendee to "maybe"
+            existingAttendee.status = "maybe";
+            event
+              .save()
+              .then((fullEvent) => {
+                addToLog(
+                  "updateEventAttendee",
+                  "success",
+                  `Updated attendee status to "maybe" for event ${eventID}`,
+                );
+                const fullAttendee = fullEvent.attendees.find(
+                  (el) => el.id === actor,
+                );
+                // Send confirmation DM
+                const jsonObject = {
+                  "@context": "https://www.w3.org/ns/activitystreams",
+                  name: `RSVP to ${event.name}`,
+                  type: "Note",
+                  content: `<span class="h-card"><a href="${actor}" class="u-url mention">@<span>${attendeeName}</span></a></span> Thanks for your tentative RSVP! You can change your status or remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee._id}</a>`,
+                  tag: [
+                    {
+                      type: "Mention",
+                      href: actor,
+                      name: attendeeName,
+                    },
+                  ],
+                };
+                sendDirectMessage(jsonObject, actor, event.id);
+                return res.sendStatus(200);
+              })
+              .catch((err) => {
+                addToLog(
+                  "updateEventAttendee",
+                  "error",
+                  `Failed to update attendee: ${err}`,
+                );
+                return res.status(500).send("Database error");
+              });
+          } else {
+            // Create new attendee with "maybe" status
+            const newAttendee = {
+              name: attendeeName,
+              status: "maybe",
+              id: actor,
+              number: 1,
+            };
+            event.attendees.push(newAttendee);
+            event
+              .save()
+              .then((fullEvent) => {
+                addToLog(
+                  "addEventAttendee",
+                  "success",
+                  `Added "maybe" attendee to event ${eventID}`,
+                );
+                const fullAttendee = fullEvent.attendees.find(
+                  (el) => el.id === actor,
+                );
+                // Send confirmation DM
+                const jsonObject = {
+                  "@context": "https://www.w3.org/ns/activitystreams",
+                  name: `RSVP to ${event.name}`,
+                  type: "Note",
+                  content: `<span class="h-card"><a href="${newAttendee.id}" class="u-url mention">@<span>${newAttendee.name}</span></a></span> Thanks for your tentative RSVP! You can change your status or remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee._id}</a>`,
+                  tag: [
+                    {
+                      type: "Mention",
+                      href: newAttendee.id,
+                      name: newAttendee.name,
+                    },
+                  ],
+                };
+                sendDirectMessage(jsonObject, newAttendee.id, event.id);
+                return res.sendStatus(200);
+              })
+              .catch((err) => {
+                addToLog(
+                  "addEventAttendee",
+                  "error",
+                  `Failed to add attendee: ${err}`,
+                );
+                return res.status(500).send("Database error");
+              });
+          }
+        },
+      );
+    },
+  );
+}
+
+function _handleRejectEvent(req, res) {
+  let { actor } = req.body;
+  const recipient = getNoteRecipient(req.body);
+  if (!recipient) {
+    return res.status(400).send("No recipient found in the object");
+  }
+  const eventID = getEventId(recipient);
+  if (!eventID) {
+    return res.status(400).send("No event ID found in the recipient");
+  }
+  Event.findOne(
+    {
+      id: eventID,
+    },
+    function (_err, event) {
+      if (!event) return res.sendStatus(404);
+      // does the id we got match the id of a thing we sent out
+      const message = event.activityPubMessages.find(
+        (el) => el.id === req.body.object,
+      );
+      if (!message) return res.sendStatus(404);
+
+      // it's a match - process Reject (declined RSVP)
+      request(
+        {
+          url: actor,
+          headers: {
+            Accept: activityPubContentType,
+            "Content-Type": activityPubContentType,
+            "User-Agent": `Gathio - ${domain}`,
+          },
+        },
+        function (_error, _response, body) {
+          body = JSON.parse(body);
+          const attendeeName = body.preferredUsername || body.name || actor;
+
+          // Check if already RSVP'd
+          const existingAttendee = event.attendees.find(
+            (el) => el.id === actor,
+          );
+
+          if (existingAttendee) {
+            // Update existing attendee to "declined"
+            existingAttendee.status = "declined";
+          } else {
+            // Create new attendee with "declined" status
+            const newAttendee = {
+              name: attendeeName,
+              status: "declined",
+              id: actor,
+              number: 1,
+            };
+            event.attendees.push(newAttendee);
+          }
+
+          event
+            .save()
+            .then(() => {
+              addToLog(
+                "declineEvent",
+                "success",
+                `Recorded "declined" RSVP for event ${eventID}`,
+              );
+              return res.sendStatus(200);
+            })
+            .catch((err) => {
+              addToLog(
+                "declineEvent",
+                "error",
+                `Failed to record declined RSVP: ${err}`,
+              );
+              return res.status(500).send("Database error");
+            });
+        },
+      );
     },
   );
 }
@@ -1168,6 +1395,26 @@ export function processInbox(req, res) {
     ) {
       console.log("Sending to _handleAcceptEvent");
       _handleAcceptEvent(req, res);
+    }
+    // if a TentativeAccept activity hits the inbox, it is a "maybe" RSVP
+    else if (
+      req.body &&
+      req.body.type === "TentativeAccept" &&
+      req.body.object &&
+      typeof req.body.object === "string"
+    ) {
+      console.log("Sending to _handleTentativeAcceptEvent");
+      _handleTentativeAcceptEvent(req, res);
+    }
+    // if a Reject activity hits the inbox, it is a "declined" RSVP
+    else if (
+      req.body &&
+      req.body.type === "Reject" &&
+      req.body.object &&
+      typeof req.body.object === "string"
+    ) {
+      console.log("Sending to _handleRejectEvent");
+      _handleRejectEvent(req, res);
     }
     // if an Undo activity containing an Accept containing the id of the Event we sent out hits the inbox, it is an undo RSVP
     else if (
