@@ -1,9 +1,9 @@
-import fs from "fs";
-import toml from "toml";
-import { exitWithError } from "./process.js";
 import { Response } from "express";
-import { markdownToSanitizedHTML } from "../util/markdown.js";
+import fs from "fs";
 import i18next from "i18next";
+import toml from "toml";
+import { markdownToSanitizedHTML } from "../util/markdown.js";
+import { exitWithError } from "./process.js";
 
 interface StaticPage {
     title: string;
@@ -26,7 +26,9 @@ export interface GathioConfig {
         creator_email_addresses: string[];
     };
     database: {
-        mongodb_url: string;
+        provider?: string;
+        url?: string;
+        mongodb_url?: string; // Legacy support
     };
     nodemailer?: {
         smtp_url?: string;
@@ -73,7 +75,9 @@ const defaultConfig: GathioConfig = {
         creator_email_addresses: [],
     },
     database: {
-        mongodb_url: "mongodb://localhost:27017/gathio",
+        provider: "postgresql",
+        url: "postgresql://localhost:5432/gathio",
+        mongodb_url: "mongodb://localhost:27017/gathio", // Legacy fallback
     },
 };
 

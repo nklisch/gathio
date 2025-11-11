@@ -1,9 +1,9 @@
-import moment from 'moment-timezone';
-import icalGenerator from 'ical-generator';
-import i18next from 'i18next';
 import handlebars from 'handlebars';
-import Log from "./models/Log.js";
+import i18next from 'i18next';
+import icalGenerator from 'ical-generator';
+import moment from 'moment-timezone';
 import { getConfig } from "./lib/config.js";
+import { LogModel } from "./lib/database/adapters/index.js";
 import { IEvent } from "./models/Event.js";
 
 const config = getConfig();
@@ -12,13 +12,13 @@ const siteName = config.general.site_name;
 
 // LOGGING
 export function addToLog(process: string, status: string, message: string) {
-  const logEntry = {
+  const logEntry = LogModel.create({
     status,
     process,
     message,
     timestamp: new Date(),
-  };
-  new Log(logEntry).save().catch(() => {
+  });
+  logEntry.save().catch(() => {
     console.log("Error saving log entry!");
   });
 }

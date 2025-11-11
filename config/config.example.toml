@@ -30,9 +30,18 @@ mail_service = "none"
 creator_email_addresses = []
 
 [database]
-# Set up for a locally running MongoDB connection. Change this to
-# 'mongodb://mongo:27017/gathio' for a Dockerised connection.
-mongodb_url = "mongodb://localhost:27017/gathio"
+# Database provider: "postgresql", "mysql", "sqlite", or "mongodb"
+provider = "postgresql"
+
+# Database connection URL
+# PostgreSQL: "postgresql://user:password@localhost:5432/gathio"
+# MySQL: "mysql://user:password@localhost:3306/gathio"
+# SQLite: "file:./data/gathio.db"
+# MongoDB: "mongodb://localhost:27017/gathio"
+url = "postgresql://localhost:5432/gathio"
+
+# Legacy MongoDB support - if both are set, provider/url take precedence
+# mongodb_url = "mongodb://localhost:27017/gathio"
 
 [nodemailer]
 smtp_server = ""

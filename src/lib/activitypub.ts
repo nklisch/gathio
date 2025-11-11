@@ -1,7 +1,11 @@
 import { Request, Response } from "express";
-import Event, { IAttendee } from "../models/Event.js";
 import { sendDirectMessage } from "../activitypub.js";
 import { successfulRSVPResponse } from "./activitypub/templates.js";
+import { getPrismaClient } from "./database/client.js";
+import { addAttendeeToEvent, parseActivityPubMessages, parseAttendees, parseFollowers } from "./database/helpers.js";
+import { Attendee } from "./database/types.js";
+
+const prisma = getPrismaClient();
 
 interface APObject {
     type: "Note";
@@ -78,11 +82,12 @@ export const handlePollResponse = async (req: Request, res: Response) => {
         if (!recipient) throw new Error("No recipient found");
 
         const eventID = getEventId(recipient);
-        const event = await Event.findOne({ id: eventID });
+        const event = await prisma.event.findUnique({ where: { id: eventID } });
         if (!event) throw new Error("Event not found");
 
         // make sure this person is actually a follower of the event
-        const senderAlreadyFollows = event.followers?.some(
+        const followers = parseFollowers(event.followers);
+        const senderAlreadyFollows = followers.some(
             (el) => el.actorId === attributedTo,
         );
         if (!senderAlreadyFollows) {
@@ -91,7 +96,8 @@ export const handlePollResponse = async (req: Request, res: Response) => {
 
         // compare the inReplyTo to its stored message, if it exists and
         // it's going to the right follower then this is a valid reply
-        const matchingMessage = event.activityPubMessages?.find((el) => {
+        const messages = parseActivityPubMessages(event.activityPubMessages);
+        const matchingMessage = messages.find((el) => {
             const content = JSON.parse(el.content || "");
             return inReplyTo === content?.object?.id;
         });
@@ -139,27 +145,21 @@ export const handlePollResponse = async (req: Request, res: Response) => {
         const apActor = await response.json();
 
         // If the actor is not already attending the event, add them
-        if (!event.attendees?.some((el) => el.id === attributedTo)) {
+        const attendees = parseAttendees(event.attendees);
+        if (!attendees.some((el) => el.id === attributedTo)) {
             const attendeeName =
                 apActor.preferredUsername || apActor.name || attributedTo;
-            const newAttendee: Pick<
-                IAttendee,
-                "name" | "status" | "id" | "number" | "visibility"
-            > = {
+            const newAttendee: Attendee = {
                 name: attendeeName,
                 status: "attending",
                 id: attributedTo,
                 number: 1,
-                visibility,
+                visibility: visibility as 'public' | 'private' | undefined,
             };
-            const updatedEvent = await Event.findOneAndUpdate(
-                { id: eventID },
-                { $push: { attendees: newAttendee } },
-                { new: true },
-            ).exec();
-            const fullAttendee = updatedEvent?.attendees?.find(
+            const updatedEvent = await addAttendeeToEvent(eventID, newAttendee);
+            const fullAttendee = parseAttendees(updatedEvent.attendees).find(
                 (el) => el.id === attributedTo,
-            );
+            ) as any as { _id?: string; id?: string };
             if (!fullAttendee) throw new Error("Full attendee not found");
 
             // send a "click here to remove yourself" link back to the user as a DM

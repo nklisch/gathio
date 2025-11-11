@@ -7,7 +7,10 @@ Gathio can be set up to run on your own server in two ways - as a self-hosted se
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/en/) v18 or greater
-- [MongoDB](https://www.mongodb.com/docs/manual/administration/install-on-linux/#std-label-install-mdb-community-edition-linux)
+- A database (choose one):
+  - [PostgreSQL](https://www.postgresql.org/) - Recommended for production
+  - [MongoDB](https://www.mongodb.com/docs/manual/administration/install-on-linux/) - Legacy support
+  - [SQLite](https://www.sqlite.org/) - Great for development/testing
 
 ### Ubuntu
 
@@ -49,11 +52,58 @@ cp config/config.example.toml config/config.toml
 
 We can edit this file if needed, as it contains settings which will need to be adjusted to your local setup to successfully format emails.
 
+**Important:** Configure your database settings in the `[database]` section:
+
+```toml
+[database]
+# Database provider: "postgresql", "mysql", "sqlite", or "mongodb"
+provider = "postgresql"
+
+# Database connection URL
+url = "postgresql://user:password@localhost:5432/gathio"
+```
+
+Examples for different databases:
+- **PostgreSQL**: `postgresql://user:password@localhost:5432/gathio`
+- **SQLite**: `file:./data/gathio.db`
+- **MongoDB**: `mongodb://localhost:27017/gathio`
+
 ```bash
 $EDITOR config/config.toml
 ```
 
-Either way, we'll need to have MongoDB running. Follow the [MongoDB Community Edition Ubuntu instructions](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu), which are probably what you want.
+### Set up Prisma and Database
+
+After configuring your database in `config.toml`, you need to set up Prisma:
+
+```bash
+# Switch to the correct database schema
+./scripts/switch-db.sh postgresql  # or mongodb, sqlite, mysql
+
+# Generate the Prisma client
+pnpm prisma generate
+
+# For SQL databases (PostgreSQL, MySQL, SQLite), run migrations:
+pnpm prisma migrate dev
+
+# MongoDB doesn't require migrations
+```
+
+Either way, you'll need to have your chosen database running. For example:
+
+**PostgreSQL:**
+```bash
+sudo apt install postgresql postgresql-contrib
+sudo systemctl start postgresql
+sudo -u postgres createuser -P gathio
+sudo -u postgres createdb -O gathio gathio
+```
+
+**MongoDB:**
+Follow the [MongoDB Community Edition Ubuntu instructions](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu).
+
+**SQLite:**
+No setup required - SQLite will create the database file automatically.
 
 Next, let's create a dedicated user:
 

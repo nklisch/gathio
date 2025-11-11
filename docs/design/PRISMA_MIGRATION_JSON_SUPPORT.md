@@ -228,21 +228,24 @@ scripts/
 
 ```bash
 # PostgreSQL (recommended for production)
-DATABASE_PROVIDER=postgresql
-DATABASE_URL="postgresql://user:password@localhost:5432/gathio"
+provider = "postgresql"
+url = "postgresql://user:password@localhost:5432/gathio"
 
 # MySQL
-DATABASE_PROVIDER=mysql
-DATABASE_URL="mysql://user:password@localhost:3306/gathio"
+provider = "mysql"
+url = "mysql://user:password@localhost:3306/gathio"
 
-# SQLite (local development)
-DATABASE_PROVIDER=sqlite
-DATABASE_URL="file:./gathio.db"
+# SQLite (local development/small instances)
+provider = "sqlite"
+url = "file:./data/gathio.db"
 
 # MongoDB (backward compatibility)
-DATABASE_PROVIDER=mongodb
-DATABASE_URL="mongodb://localhost:27017/gathio"
+provider = "mongodb"
+url = "mongodb://localhost:27017/gathio"
+# OR use legacy: mongodb_url = "mongodb://localhost:27017/gathio"
 ```
+
+**Note for Docker:** All database drivers (pg, mysql2, better-sqlite3) are included in the Docker image. Users only need to update their config.toml - no rebuild required.
 
 ### Config File Updates
 
@@ -253,7 +256,7 @@ DATABASE_URL="mongodb://localhost:27017/gathio"
 provider = "postgresql"  # or "mysql", "sqlite", "mongodb"
 url = "postgresql://user:password@localhost:5432/gathio"
 
-# Legacy - remove after migration complete
+# Legacy - still supported for backward compatibility
 # mongodb_url = "mongodb://localhost:27017/gathio"
 ```
 
@@ -400,13 +403,14 @@ After migrating from MongoDB:
 
 ### Docker Compose Example
 
+**PostgreSQL (recommended for production):**
 ```yaml
+# config.toml: provider = "postgresql", url = "postgresql://gathio:PASSWORD@postgres:5432/gathio"
 services:
   gathio:
     image: gathio:latest
-    environment:
-      DATABASE_PROVIDER: postgresql
-      DATABASE_URL: postgresql://gathio:${DB_PASSWORD}@postgres:5432/gathio
+    volumes:
+      - ./gathio-config:/app/config
     depends_on:
       postgres:
         condition: service_healthy
@@ -429,15 +433,36 @@ volumes:
   postgres_data:
 ```
 
-### For Home Users
+**SQLite (simplest for home users):**
+```yaml
+# config.toml: provider = "sqlite", url = "file:/app/data/gathio.db"
+services:
+  gathio:
+    image: gathio:latest
+    volumes:
+      - ./gathio-config:/app/config
+      - ./gathio-data:/app/data
+```
 
-**Simplest path:**
-1. Keep using MongoDB (still supported)
-2. Or use SQLite (no separate database server needed):
-   ```bash
-   DATABASE_PROVIDER=sqlite
-   DATABASE_URL="file:/app/data/gathio.db"
-   ```
+**MongoDB (backward compatible):**
+```yaml
+# config.toml: mongodb_url = "mongodb://mongo:27017/gathio"
+services:
+  gathio:
+    image: gathio:latest
+    volumes:
+      - ./gathio-config:/app/config
+    depends_on:
+      - mongo
+  
+  mongo:
+    image: mongo:latest
+    volumes:
+      - mongodb_data:/data/db
+
+volumes:
+  mongodb_data:
+```
 
 **Upgrade path when ready:**
 1. Backup data: `mongodump --db gathio --out backup/`

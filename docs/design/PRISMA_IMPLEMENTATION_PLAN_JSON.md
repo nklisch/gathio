@@ -10,16 +10,14 @@
 
 ### 1.1 Install Dependencies
 
+**Note:** All database drivers are installed for Docker deployment flexibility. Users can switch databases via environment variable without rebuilding.
+
 ```bash
 pnpm add @prisma/client
 pnpm add -D prisma
 
-# Choose database driver
-pnpm add pg              # PostgreSQL
-# OR
-pnpm add mysql2          # MySQL
-# OR
-pnpm add better-sqlite3  # SQLite
+# Install all database drivers (packaged in Docker)
+pnpm add pg mysql2 better-sqlite3
 ```
 
 ### 1.2 Initialize Prisma
@@ -271,7 +269,10 @@ url = "postgresql://user:password@localhost:5432/gathio"
 
 ### 6.2 Update Docker Configuration
 
-Update `docker-compose.yml` with PostgreSQL service
+Docker image includes all database drivers. Update `docker-compose.yml` examples:
+- PostgreSQL service (production)
+- SQLite configuration (simplest for home users)
+- MongoDB service (backward compatible)
 
 ### 6.3 Update Documentation
 

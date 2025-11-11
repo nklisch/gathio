@@ -1,0 +1,110 @@
+// MongoDB Schema
+// To use: cp prisma/schema.mongodb.prisma prisma/schema.prisma
+// Then run: pnpm prisma generate
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Event {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  
+  type         String
+  name         String
+  location     String
+  start        DateTime
+  end          DateTime
+  timezone     String   @default("Etc/UTC")
+  description  String
+  image        String?
+  url          String?
+  creatorEmail String?
+  hostName     String?
+  viewPassword String?
+  editPassword String?
+  editToken    String?
+  
+  usersCanAttend   Boolean @default(false)
+  showUsersList    Boolean @default(false)
+  usersCanComment  Boolean @default(false)
+  showOnPublicList Boolean @default(false)
+  firstLoad        Boolean @default(true)
+  maxAttendees     Int?
+  
+  activityPubActor    String?
+  activityPubEvent    String?
+  publicKey           String?
+  privateKey          String?
+  
+  // Nested data as JSON
+  attendees           Json @default("[]")
+  comments            Json @default("[]")
+  followers           Json @default("[]")
+  activityPubMessages Json @default("[]")
+  
+  eventGroupId String?      @db.ObjectId
+  eventGroup   EventGroup? @relation(fields: [eventGroupId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([showOnPublicList])
+  @@index([end])
+  @@map("events")
+}
+
+model EventGroup {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  
+  name         String
+  description  String
+  image        String?
+  url          String?
+  creatorEmail String?
+  hostName     String?
+  editToken    String?
+  firstLoad    Boolean  @default(true)
+  showOnPublicList Boolean @default(false)
+  
+  // Nested data as JSON
+  subscribers Json @default("[]")
+  
+  events Event[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("event_groups")
+}
+
+model MagicLink {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  
+  email            String
+  token            String
+  expiryTime       DateTime
+  permittedActions Json     @default("[]")
+  createdAt        DateTime @default(now())
+  
+  @@index([token])
+  @@index([expiryTime])
+  @@map("magic_links")
+}
+
+model Log {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  
+  status    String
+  process   String
+  message   String
+  timestamp DateTime
+  
+  @@index([timestamp])
+  @@index([status])
+  @@map("logs")
+}

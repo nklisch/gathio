@@ -8,7 +8,11 @@ services:
         links:
             - mongo
         ports:
-            - 3000:3000
+            - 3838:3000
+        environment:
+            # Database configuration
+            - DATABASE_PROVIDER=mongodb
+            - DATABASE_URL=mongodb://mongo:27017/gathio
         volumes:
             # The path to Gathio's config folder - change to match your system
             - ./gathio-docker/config:/app/config
