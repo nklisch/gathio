@@ -1,0 +1,455 @@
+<div class="form-group theme-editor">
+    <label>{{t "views.partials.themeeditor.title"}}</label>
+    <small class="form-text text-muted">{{t "views.partials.themeeditor.description"}}</small>
+    
+    <!-- Theme Presets -->
+    <div class="theme-presets mt-3">
+        <label class="d-block mb-2">{{t "views.partials.themeeditor.presets"}}</label>
+        <div class="preset-grid">
+            <button type="button" class="preset-button" data-preset="default" 
+                    style="background: #8b5cf6">
+                <span>{{t "themes.default"}}</span>
+            </button>
+            <button type="button" class="preset-button" data-preset="ocean" 
+                    style="background: linear-gradient(135deg, #667eea, #764ba2)">
+                <span>{{t "themes.ocean"}}</span>
+            </button>
+            <button type="button" class="preset-button" data-preset="sunset" 
+                    style="background: linear-gradient(180deg, #ff6b6b, #feca57)">
+                <span>{{t "themes.sunset"}}</span>
+            </button>
+            <button type="button" class="preset-button" data-preset="forest" 
+                    style="background: linear-gradient(45deg, #134e5e, #71b280)">
+                <span>{{t "themes.forest"}}</span>
+            </button>
+            <button type="button" class="preset-button" data-preset="minimal" 
+                    style="background: #f5f5f5; color: #000">
+                <span>{{t "themes.minimal"}}</span>
+            </button>
+            <button type="button" class="preset-button" data-preset="vibrant" 
+                    style="background: radial-gradient(circle, #f093fb, #f5576c)">
+                <span>{{t "themes.vibrant"}}</span>
+            </button>
+            <button type="button" class="preset-button" data-preset="professional" 
+                    style="background: #1e3a8a">
+                <span>{{t "themes.professional"}}</span>
+            </button>
+            <button type="button" class="preset-button" data-preset="warm" 
+                    style="background: linear-gradient(90deg, #fa709a, #fee140)">
+                <span>{{t "themes.warm"}}</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Custom Theme Options -->
+    <div class="custom-theme-options mt-4">
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="customThemeCheckbox">
+            <label class="form-check-label" for="customThemeCheckbox">
+                {{t "views.partials.themeeditor.customize"}}
+            </label>
+        </div>
+        
+        <div class="theme-controls" style="display: none;">
+            <!-- Background Type -->
+            <div class="form-group">
+                <label for="backgroundType">{{t "views.partials.themeeditor.background"}}</label>
+                <select class="form-control" id="backgroundType">
+                    <option value="none">{{t "themes.background.none"}}</option>
+                    <option value="color">{{t "themes.background.solidcolor"}}</option>
+                    <option value="gradient">{{t "themes.background.gradient"}}</option>
+                    <option value="pattern">{{t "themes.background.pattern"}}</option>
+                    <option value="image">{{t "themes.background.image"}}</option>
+                </select>
+            </div>
+            
+            <!-- Color Picker -->
+            <div class="form-group background-color-control" style="display: none;">
+                <label for="backgroundColor">{{t "themes.background.color"}}</label>
+                <input type="color" class="form-control" id="backgroundColor" value="#ffffff">
+            </div>
+            
+            <!-- Gradient Controls -->
+            <div class="gradient-controls" style="display: none;">
+                <div class="form-group">
+                    <label for="gradientType">{{t "themes.gradient.type"}}</label>
+                    <select class="form-control" id="gradientType">
+                        <option value="linear">{{t "themes.gradient.linear"}}</option>
+                        <option value="radial">{{t "themes.gradient.radial"}}</option>
+                    </select>
+                </div>
+                <div class="form-group gradient-angle-control">
+                    <label for="gradientAngle">{{t "themes.gradient.angle"}}</label>
+                    <input type="range" class="form-control-range" id="gradientAngle" 
+                           min="0" max="360" value="180">
+                    <small class="form-text" id="gradientAngleValue">180°</small>
+                </div>
+                <div class="form-group">
+                    <label for="gradientColor1">{{t "themes.gradient.color1"}}</label>
+                    <input type="color" class="form-control" id="gradientColor1" value="#667eea">
+                </div>
+                <div class="form-group">
+                    <label for="gradientColor2">{{t "themes.gradient.color2"}}</label>
+                    <input type="color" class="form-control" id="gradientColor2" value="#764ba2">
+                </div>
+            </div>
+            
+            <!-- Pattern Selector -->
+            <div class="pattern-selector" style="display: none;">
+                <label class="d-block mb-2">{{t "themes.background.selectpattern"}}</label>
+                <div class="pattern-grid">
+                    <button type="button" class="pattern-option" data-pattern="seigaiha"
+                            style="background-image: url('/images/seigaiha.png')">
+                    </button>
+                    <button type="button" class="pattern-option" data-pattern="dots"
+                            style="background-image: url('/images/patterns/dots.svg')">
+                    </button>
+                    <button type="button" class="pattern-option" data-pattern="diagonal"
+                            style="background-image: url('/images/patterns/diagonal.svg')">
+                    </button>
+                    <button type="button" class="pattern-option" data-pattern="grid"
+                            style="background-image: url('/images/patterns/grid.svg')">
+                    </button>
+                    <button type="button" class="pattern-option" data-pattern="waves"
+                            style="background-image: url('/images/patterns/waves.svg')">
+                    </button>
+                    <button type="button" class="pattern-option" data-pattern="hexagons"
+                            style="background-image: url('/images/patterns/hexagons.svg')">
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Background Image URL -->
+            <div class="background-image-control" style="display: none;">
+                <div class="form-group">
+                    <label for="backgroundImageUrl">{{t "themes.background.imageurl"}}</label>
+                    <input type="text" class="form-control" id="backgroundImageUrl" 
+                           placeholder="https://example.com/image.jpg">
+                    <small class="form-text text-muted">{{t "themes.background.imageurlhelp"}}</small>
+                </div>
+                <div class="form-group">
+                    <label for="backgroundImageOpacity">{{t "themes.background.imageopacity"}}</label>
+                    <input type="range" class="form-control-range" id="backgroundImageOpacity" 
+                           min="0" max="100" value="100">
+                    <small class="form-text" id="backgroundImageOpacityValue">100%</small>
+                </div>
+            </div>
+            
+            <!-- Accent Color -->
+            <div class="form-group mt-3">
+                <label for="accentColor">{{t "themes.accentcolor"}}</label>
+                <input type="color" class="form-control" id="accentColor" value="#8b5cf6">
+                <small class="form-text">{{t "themes.accentcolor.description"}}</small>
+            </div>
+            
+            <!-- Text Mode -->
+            <div class="form-group">
+                <label for="textMode">{{t "themes.textmode"}}</label>
+                <select class="form-control" id="textMode">
+                    <option value="auto">{{t "themes.textmode.auto"}}</option>
+                    <option value="light">{{t "themes.textmode.light"}}</option>
+                    <option value="dark">{{t "themes.textmode.dark"}}</option>
+                </select>
+                <small class="form-text">{{t "themes.textmode.description"}}</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Live Preview -->
+    <div class="theme-preview mt-4">
+        <label class="d-block mb-2">{{t "views.partials.themeeditor.preview"}}</label>
+        <div id="theme-preview-container" class="preview-box">
+            <div class="preview-content">
+                <h4>{{t "views.partials.themeeditor.preview.title"}}</h4>
+                <p>{{t "views.partials.themeeditor.preview.text"}}</p>
+                <button class="preview-button">{{t "common.rsvp"}}</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Hidden Input for Form Submission (synced with Alpine.js) -->
+    <input type="hidden" name="theme" id="themeData" x-model="data.theme">
+</div>
+
+<script>
+// Theme Editor JavaScript
+(function() {
+    const presets = {
+        default: {
+            accentColor: '#8b5cf6',
+            backgroundColor: '#ffffff',
+            textMode: 'dark'
+        },
+        ocean: {
+            backgroundGradient: {
+                type: 'linear',
+                angle: 135,
+                colors: ['#667eea', '#764ba2']
+            },
+            accentColor: '#4facfe',
+            textMode: 'light'
+        },
+        sunset: {
+            backgroundGradient: {
+                type: 'linear',
+                angle: 180,
+                colors: ['#ff6b6b', '#feca57', '#ee5a6f']
+            },
+            accentColor: '#ff6348',
+            textMode: 'light'
+        },
+        forest: {
+            backgroundGradient: {
+                type: 'linear',
+                angle: 45,
+                colors: ['#134e5e', '#71b280']
+            },
+            accentColor: '#52c41a',
+            textMode: 'light'
+        },
+        minimal: {
+            backgroundColor: '#f5f5f5',
+            accentColor: '#000000',
+            textMode: 'dark'
+        },
+        vibrant: {
+            backgroundGradient: {
+                type: 'radial',
+                colors: ['#f093fb', '#f5576c']
+            },
+            accentColor: '#eb2f96',
+            textMode: 'light'
+        },
+        professional: {
+            backgroundColor: '#1e3a8a',
+            accentColor: '#3b82f6',
+            textMode: 'light'
+        },
+        warm: {
+            backgroundGradient: {
+                type: 'linear',
+                angle: 90,
+                colors: ['#fa709a', '#fee140']
+            },
+            accentColor: '#f59e0b',
+            textMode: 'dark'
+        }
+    };
+    
+    let currentTheme = {};
+    
+    // Initialize hidden input with empty object
+    document.getElementById('themeData').value = JSON.stringify(currentTheme);
+    
+    // Apply preset
+    document.querySelectorAll('.preset-button').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const preset = this.dataset.preset;
+            console.log('[Theme Editor] Preset clicked:', preset);
+            currentTheme = JSON.parse(JSON.stringify(presets[preset]));
+            console.log('[Theme Editor] Current theme set to:', currentTheme);
+            updatePreview();
+            updateFormFromTheme();
+            
+            // Mark all presets as inactive, this one as active
+            document.querySelectorAll('.preset-button').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+    
+    // Toggle custom theme controls
+    document.getElementById('customThemeCheckbox').addEventListener('change', function() {
+        document.querySelector('.theme-controls').style.display = this.checked ? 'block' : 'none';
+        if (this.checked && Object.keys(currentTheme).length === 0) {
+            currentTheme = JSON.parse(JSON.stringify(presets.default));
+            updateFormFromTheme();
+        }
+    });
+    
+    // Background type selector
+    document.getElementById('backgroundType').addEventListener('change', function() {
+        const type = this.value;
+        
+        // Hide all background controls
+        document.querySelector('.background-color-control').style.display = 'none';
+        document.querySelector('.gradient-controls').style.display = 'none';
+        document.querySelector('.pattern-selector').style.display = 'none';
+        document.querySelector('.background-image-control').style.display = 'none';
+        
+        // Clear background from theme
+        delete currentTheme.backgroundColor;
+        delete currentTheme.backgroundGradient;
+        delete currentTheme.backgroundPattern;
+        delete currentTheme.backgroundImage;
+        
+        // Show relevant control
+        if (type === 'color') {
+            document.querySelector('.background-color-control').style.display = 'block';
+            currentTheme.backgroundColor = document.getElementById('backgroundColor').value;
+        } else if (type === 'gradient') {
+            document.querySelector('.gradient-controls').style.display = 'block';
+            updateGradientFromForm();
+        } else if (type === 'pattern') {
+            document.querySelector('.pattern-selector').style.display = 'block';
+        } else if (type === 'image') {
+            document.querySelector('.background-image-control').style.display = 'block';
+        }
+        
+        updatePreview();
+    });
+    
+    // Color inputs
+    document.getElementById('backgroundColor').addEventListener('input', function() {
+        currentTheme.backgroundColor = this.value;
+        updatePreview();
+    });
+    
+    document.getElementById('accentColor').addEventListener('input', function() {
+        currentTheme.accentColor = this.value;
+        updatePreview();
+    });
+    
+    // Gradient controls
+    document.getElementById('gradientType').addEventListener('change', updateGradientFromForm);
+    document.getElementById('gradientAngle').addEventListener('input', function() {
+        document.getElementById('gradientAngleValue').textContent = this.value + '°';
+        updateGradientFromForm();
+    });
+    document.getElementById('gradientColor1').addEventListener('input', updateGradientFromForm);
+    document.getElementById('gradientColor2').addEventListener('input', updateGradientFromForm);
+    
+    function updateGradientFromForm() {
+        const type = document.getElementById('gradientType').value;
+        const angle = parseInt(document.getElementById('gradientAngle').value);
+        const color1 = document.getElementById('gradientColor1').value;
+        const color2 = document.getElementById('gradientColor2').value;
+        
+        currentTheme.backgroundGradient = {
+            type: type,
+            colors: [color1, color2]
+        };
+        
+        if (type === 'linear') {
+            currentTheme.backgroundGradient.angle = angle;
+            document.querySelector('.gradient-angle-control').style.display = 'block';
+        } else {
+            document.querySelector('.gradient-angle-control').style.display = 'none';
+        }
+        
+        updatePreview();
+    }
+    
+    // Pattern selector
+    document.querySelectorAll('.pattern-option').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const pattern = this.dataset.pattern;
+            currentTheme.backgroundPattern = pattern;
+            updatePreview();
+            
+            // Mark all patterns as inactive, this one as active
+            document.querySelectorAll('.pattern-option').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+    
+    // Background image opacity
+    document.getElementById('backgroundImageOpacity').addEventListener('input', function() {
+        document.getElementById('backgroundImageOpacityValue').textContent = this.value + '%';
+        currentTheme.backgroundImageOpacity = parseInt(this.value);
+        updatePreview();
+    });
+    
+    // Text mode
+    document.getElementById('textMode').addEventListener('change', function() {
+        currentTheme.textMode = this.value;
+        updatePreview();
+    });
+    
+    // Update preview
+    function updatePreview() {
+        const preview = document.querySelector('.preview-content');
+        const previewButton = document.querySelector('.preview-button');
+        let styles = '';
+        let textColor = 'dark';
+        
+        if (currentTheme.backgroundColor) {
+            styles += `background-color: ${currentTheme.backgroundColor};`;
+        }
+        
+        if (currentTheme.backgroundGradient) {
+            const grad = currentTheme.backgroundGradient;
+            if (grad.type === 'linear') {
+                styles += `background: linear-gradient(${grad.angle || 180}deg, ${grad.colors.join(', ')});`;
+            } else {
+                styles += `background: radial-gradient(circle, ${grad.colors.join(', ')});`;
+            }
+        }
+        
+        if (currentTheme.backgroundPattern) {
+            // Add a background color if none is set (patterns need a base color)
+            if (!currentTheme.backgroundColor && !currentTheme.backgroundGradient) {
+                styles += `background-color: #ffffff;`;
+            }
+            const patterns = {
+                seigaiha: '/images/seigaiha.png',
+                dots: '/images/patterns/dots.svg',
+                diagonal: '/images/patterns/diagonal.svg',
+                grid: '/images/patterns/grid.svg',
+                waves: '/images/patterns/waves.svg',
+                hexagons: '/images/patterns/hexagons.svg'
+            };
+            
+            // Add overlay for better text readability
+            const overlay = currentTheme.textMode === 'light' 
+                ? 'linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), '
+                : 'linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.7)), ';
+            
+            styles += `background-image: ${overlay}url('${patterns[currentTheme.backgroundPattern]}');`;
+            styles += `background-repeat: repeat;`;
+            styles += `background-size: auto;`;
+        }
+        
+        if (currentTheme.textMode) {
+            textColor = currentTheme.textMode;
+        }
+        
+        if (textColor === 'light' || (textColor === 'auto' && currentTheme.backgroundGradient)) {
+            preview.style.color = '#ffffff';
+        } else {
+            preview.style.color = '#1a1a1a';
+        }
+        
+        preview.style.cssText = styles + preview.style.cssText.split('{')[1];
+        
+        if (currentTheme.accentColor) {
+            previewButton.style.backgroundColor = currentTheme.accentColor;
+        }
+        
+        // Update hidden input (x-model will sync to Alpine.js data.theme)
+        const themeJson = JSON.stringify(currentTheme);
+        document.getElementById('themeData').value = themeJson;
+        // Trigger Alpine to notice the change
+        document.getElementById('themeData').dispatchEvent(new Event('input'));
+        console.log('[Theme Editor] Updated theme data:', currentTheme);
+    }
+    
+    // Update form from theme
+    function updateFormFromTheme() {
+        if (currentTheme.accentColor) {
+            document.getElementById('accentColor').value = currentTheme.accentColor;
+        }
+        
+        if (currentTheme.textMode) {
+            document.getElementById('textMode').value = currentTheme.textMode;
+        }
+        
+        updatePreview();
+    }
+    
+    // Initialize with existing theme if present
+    {{#if eventData.theme}}
+    currentTheme = {{{json eventData.theme}}};
+    updatePreview();
+    {{/if}}
+})();
+</script>

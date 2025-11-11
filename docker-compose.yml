@@ -5,10 +5,11 @@ services:
     gathio:
         container_name: gathio-app
         image: ghcr.io/lowercasename/gathio:latest
+        build: .
         links:
             - mongo
         ports:
-            - 3000:3000
+            - 3838:3838
         volumes:
             # The path to Gathio's config folder - change to match your system
             - ./gathio-docker/config:/app/config

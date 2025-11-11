@@ -50,6 +50,7 @@ function newEventForm() {
             joinCheckbox: false,
             maxAttendeesCheckbox: false,
             maxAttendees: "",
+            theme: "",
         },
         errors: [],
         submitting: false,

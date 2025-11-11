@@ -1,17 +1,10 @@
-import { Router, Response, Request } from "express";
-import multer from "multer";
+import crypto from "crypto";
+import { Request, Response, Router } from "express";
+import i18next from "i18next";
+import ical from "ical";
 import Jimp from "jimp";
 import moment from "moment-timezone";
-import {
-    generateEditToken,
-    generateEventID,
-    generateRSAKeypair,
-    hashString,
-} from "../util/generator.js";
-import { validateEventData } from "../util/validation.js";
-import { addToLog } from "../helpers.js";
-import Event from "../models/Event.js";
-import EventGroup from "../models/EventGroup.js";
+import multer from "multer";
 import {
     broadcastCreateMessage,
     broadcastUpdateMessage,
@@ -22,12 +15,20 @@ import {
     updateActivityPubActor,
     updateActivityPubEvent,
 } from "../activitypub.js";
-import crypto from "crypto";
-import ical from "ical";
-import { markdownToSanitizedHTML } from "../util/markdown.js";
-import { checkMagicLink, getConfigMiddleware } from "../lib/middleware.js";
+import { addToLog } from "../helpers.js";
 import { getConfig } from "../lib/config.js";
-import i18next from "i18next";
+import { checkMagicLink, getConfigMiddleware } from "../lib/middleware.js";
+import Event from "../models/Event.js";
+import EventGroup from "../models/EventGroup.js";
+import {
+    generateEditToken,
+    generateEventID,
+    generateRSAKeypair,
+    hashString,
+} from "../util/generator.js";
+import { markdownToSanitizedHTML } from "../util/markdown.js";
+import { parseThemeFromInput } from "../util/theme-validation.js";
+import { validateEventData } from "../util/validation.js";
 moment.locale(i18next.language); 
 const config = getConfig();
 
@@ -127,6 +128,11 @@ router.post(
         // generate RSA keypair for ActivityPub
         const { publicKey, privateKey } = generateRSAKeypair();
 
+        // Parse theme data if provided
+        console.log("[DEBUG] Raw theme data from form:", eventData.theme);
+        const theme = eventData.theme ? parseThemeFromInput(eventData.theme) : undefined;
+        console.log("[DEBUG] Parsed theme:", theme);
+
         const event = new Event({
             id: eventID,
             type: "public", // This is for backwards compatibility
@@ -137,6 +143,7 @@ router.post(
             timezone: eventData.timezone,
             description: eventData.eventDescription,
             image: eventImageFilename,
+            theme: theme,
             creatorEmail: eventData.creatorEmail,
             url: eventData.eventURL,
             hostName: eventData.hostName,
@@ -357,7 +364,13 @@ router.put(
                     isPartOfEventGroup = true;
                 }
             }
-            const updatedEvent = {
+            
+            // Parse theme data if provided
+            console.log("[DEBUG] Edit - Raw theme data from form:", eventData.theme);
+            const theme = eventData.theme ? parseThemeFromInput(eventData.theme) : event.theme;
+            console.log("[DEBUG] Edit - Parsed theme:", theme);
+            
+            const updatedEvent: any = {
                 name: eventData.eventName,
                 location: eventData.eventLocation,
                 start: startUTC.toDate(),
@@ -397,6 +410,12 @@ router.put(
                       )
                     : undefined,
             };
+            
+            // Add theme to updated event if it exists
+            if (theme !== undefined) {
+                updatedEvent.theme = theme;
+            }
+            
             let diffText =
                 "<p>" + i18next.t("routes.event.difftext") + "</p><ul>";
             let displayDate;

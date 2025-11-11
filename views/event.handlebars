@@ -1,3 +1,102 @@
+{{#if eventData.theme}}
+<style>
+:root {
+    {{#if eventData.theme.accentColor}}
+    --color-purple: {{eventData.theme.accentColor}};
+    --color-purple-dark: {{darken eventData.theme.accentColor 20}};
+    --color-purple-light: {{lighten eventData.theme.accentColor 40}};
+    {{/if}}
+    
+    {{#if (eq eventData.theme.textMode "light")}}
+    --text-color: #ffffff;
+    --text-color-muted: rgba(255, 255, 255, 0.7);
+    {{else}}{{#if (eq eventData.theme.textMode "dark")}}
+    --text-color: #1a1a1a;
+    --text-color-muted: rgba(0, 0, 0, 0.6);
+    {{/if}}{{/if}}
+}
+
+main.event {
+    {{#if eventData.theme.backgroundColor}}
+    background-color: {{eventData.theme.backgroundColor}} !important;
+    {{/if}}
+    
+    {{#if eventData.theme.backgroundGradient}}
+    background: {{generateGradientCSS eventData.theme.backgroundGradient}} !important;
+    {{/if}}
+    
+    {{#if eventData.theme.backgroundPattern}}
+    {{#unless eventData.theme.backgroundGradient}}
+    {{#unless eventData.theme.backgroundColor}}
+    background-color: #ffffff;
+    {{/unless}}
+    {{/unless}}
+    {{#if (eq eventData.theme.textMode "light")}}
+    background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('{{getPatternURL eventData.theme.backgroundPattern}}') !important;
+    {{else}}
+    background-image: linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.7)), url('{{getPatternURL eventData.theme.backgroundPattern}}') !important;
+    {{/if}}
+    background-repeat: repeat !important;
+    background-size: auto !important;
+    {{/if}}
+    
+    {{#if eventData.theme.backgroundImage}}
+    background-image: url('/events/{{eventData.theme.backgroundImage}}') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-attachment: fixed !important;
+    {{#if eventData.theme.backgroundImageOpacity}}
+    opacity: {{divide eventData.theme.backgroundImageOpacity 100}};
+    {{/if}}
+    {{/if}}
+}
+
+{{#if eventData.theme.textMode}}
+main.event, main.event h1, main.event h2, main.event h3, main.event h4, main.event h5, main.event h6, main.event p, main.event li, main.event .card {
+    color: var(--text-color) !important;
+}
+
+main.event .text-muted, main.event small {
+    color: var(--text-color-muted) !important;
+}
+
+main.event .card {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    {{#if (eq eventData.theme.textMode "light")}}
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    {{else}}
+    border-color: rgba(0, 0, 0, 0.1) !important;
+    {{/if}}
+}
+{{/if}}
+
+/* Make header image area blend with theme when no cover image */
+{{#unless eventHasCoverImage}}
+main.event .event-header-image {
+    {{#if eventData.theme.backgroundColor}}
+    background-color: {{eventData.theme.backgroundColor}} !important;
+    background-image: none !important;
+    {{/if}}
+    
+    {{#if eventData.theme.backgroundGradient}}
+    background: {{generateGradientCSS eventData.theme.backgroundGradient}} !important;
+    background-image: {{generateGradientCSS eventData.theme.backgroundGradient}} !important;
+    {{/if}}
+    
+    {{#if eventData.theme.backgroundPattern}}
+    /* Pattern is inherited from main.event, just ensure no override */
+    background-image: none !important;
+    {{/if}}
+}
+
+/* Remove the white gradient overlay when theme is active */
+main.event .event-header-image:before {
+    display: none !important;
+}
+{{/unless}}
+</style>
+{{/if}}
+
 <main class="event{{#if editingEnabled}} event--editing{{/if}}">
 {{#if editingEnabled}}
 <div class="event__editing-banner">

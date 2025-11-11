@@ -43,6 +43,23 @@ export interface IActivityPubMessage {
     content?: string;
 }
 
+export interface IEventTheme {
+    backgroundColor?: string;
+    backgroundGradient?: {
+        type: "linear" | "radial";
+        angle?: number;
+        colors: string[];
+        stops?: number[];
+    };
+    backgroundPattern?: string;
+    backgroundImage?: string;
+    backgroundImageOpacity?: number;
+    accentColor?: string;
+    textMode?: "light" | "dark" | "auto";
+    headerOverlay?: boolean;
+    headerOverlayOpacity?: number;
+}
+
 export interface IEvent extends mongoose.Document {
     id: string;
     type: string;
@@ -54,6 +71,7 @@ export interface IEvent extends mongoose.Document {
     description: string;
     image?: string;
     url?: string;
+    theme?: IEventTheme;
     creatorEmail?: string;
     hostName?: string;
     viewPassword?: string;
@@ -268,6 +286,42 @@ const EventSchema = new mongoose.Schema({
     url: {
         type: String,
         trim: true,
+    },
+    theme: {
+        backgroundColor: String,
+        backgroundGradient: {
+            type: {
+                type: String,
+                enum: ["linear", "radial"],
+            },
+            angle: Number,
+            colors: [String],
+            stops: [Number],
+        },
+        backgroundPattern: String,
+        backgroundImage: String,
+        backgroundImageOpacity: {
+            type: Number,
+            min: 0,
+            max: 100,
+            default: 100,
+        },
+        accentColor: String,
+        textMode: {
+            type: String,
+            enum: ["light", "dark", "auto"],
+            default: "auto",
+        },
+        headerOverlay: {
+            type: Boolean,
+            default: true,
+        },
+        headerOverlayOpacity: {
+            type: Number,
+            min: 0,
+            max: 100,
+            default: 85,
+        },
     },
     creatorEmail: {
         type: String,

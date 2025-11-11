@@ -46,6 +46,7 @@ function editEventForm() {
             joinCheckbox: window.eventData.usersCanAttend,
             maxAttendeesCheckbox: window.eventData.maxAttendees !== null,
             maxAttendees: window.eventData.maxAttendees,
+            theme: window.eventData.theme ? JSON.stringify(window.eventData.theme) : "",
         },
         errors: [],
         submitting: false,

@@ -1,28 +1,27 @@
-import express from "express";
 import cookieParser from "cookie-parser";
+import express from "express";
 import { create as createHandlebars } from "express-handlebars";
 import i18next from "i18next";
 import Backend from "i18next-fs-backend";
 import { LanguageDetector, handle } from "i18next-http-middleware";
 import { createRequire } from "module";
+import path, { dirname } from "path";
 import { fileURLToPath } from "url";
-import { dirname } from "path";
-import path from "path";
 
 const require = createRequire(import.meta.url);
 const handlebarsI18next = require("handlebars-i18next");
 
+import moment from "moment";
+import { getI18nHelpers, getThemeHelpers } from "./helpers.js";
+import getConfig from "./lib/config.js";
+import { EmailService } from "./lib/email.js";
 import routes from "./routes.js";
-import frontend from "./routes/frontend.js";
 import activitypub from "./routes/activitypub.js";
 import event from "./routes/event.js";
+import frontend from "./routes/frontend.js";
 import group from "./routes/group.js";
-import staticPages from "./routes/static.js";
 import magicLink from "./routes/magicLink.js";
-import { getI18nHelpers } from "./helpers.js";
-import moment from "moment";
-import { EmailService } from "./lib/email.js";
-import getConfig from "./lib/config.js";
+import staticPages from "./routes/static.js";
 
 const app = express();
 const config = getConfig();
@@ -100,6 +99,8 @@ async function initializeApp() {
         helpers: {
             // add i18next helpers
             ...getI18nHelpers(),
+            // add theme helpers
+            ...getThemeHelpers(),
             plural: function (key: string, count: number) {
                 // Register the plural helper
                 const translation = i18next.t(key, { count: count });

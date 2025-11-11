@@ -1,10 +1,11 @@
-import moment from 'moment-timezone';
-import icalGenerator from 'ical-generator';
-import i18next from 'i18next';
 import handlebars from 'handlebars';
-import Log from "./models/Log.js";
+import i18next from 'i18next';
+import icalGenerator from 'ical-generator';
+import moment from 'moment-timezone';
 import { getConfig } from "./lib/config.js";
 import { IEvent } from "./models/Event.js";
+import Log from "./models/Log.js";
+import { darken, generateGradientCSS, getPatternURL, lighten } from "./util/theme-helpers.js";
 
 const config = getConfig();
 const domain = config.general.domain;
@@ -67,6 +68,33 @@ export function getI18nHelpers(): I18nHelpers {
       const translation = i18next.t(key, { count: this.count, ...options });
       const template = handlebars.compile(translation);
       return template(this);
+    }
+  };
+}
+
+export function getThemeHelpers() {
+  return {
+    darken: (color: string, percent: number) => {
+      return darken(color, percent);
+    },
+    lighten: (color: string, percent: number) => {
+      return lighten(color, percent);
+    },
+    generateGradientCSS: (gradient: any) => {
+      return generateGradientCSS(gradient);
+    },
+    getPatternURL: (pattern: string) => {
+      return getPatternURL(pattern);
+    },
+    eq: (a: any, b: any) => {
+      return a === b;
+    },
+    divide: (a: number, b: number) => {
+      return a / b;
+    },
+    concat: (...args: any[]) => {
+      // Remove the last argument which is the Handlebars options object
+      return args.slice(0, -1).join('');
     }
   };
 }

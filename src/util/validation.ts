@@ -35,6 +35,7 @@ interface EventData {
     joinCheckbox: string;
     maxAttendeesCheckbox: string;
     maxAttendees: number;
+    theme?: string;
 }
 
 // EventData without the 'checkbox' fields
